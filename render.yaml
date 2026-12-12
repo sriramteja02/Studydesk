@@ -18,6 +18,7 @@ services:
     startCommand: >
       python manage.py migrate --noinput &&
       python manage.py seed_seats --production &&
+      python manage.py create_account admin --password 'admin' --role librarian &&
       gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
 
     healthCheckPath: /api/health/
