@@ -7,19 +7,36 @@ import dj_database_url
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Environment configuration
-DEBUG = os.getenv("DEBUG", "True").strip().lower() in {"1", "true", "yes", "on"}
+DEBUG = os.getenv("DEBUG", "True").strip().lower() in {
+    "1", "true", "yes", "on"
+}
 
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY") or os.getenv("SECRET_KEY") or (
-    "local-development-only-secret-key" if DEBUG else ""
+SECRET_KEY = (
+    os.getenv("DJANGO_SECRET_KEY")
+    or os.getenv("SECRET_KEY")
+    or ("local-development-only-secret-key" if DEBUG else "")
 )
-if not SECRET_KEY:
-    raise ValueError("Set DJANGO_SECRET_KEY in the production environment.")
-if not DEBUG and SECRET_KEY == "local-development-only-secret-key":
-    raise ValueError("A secure DJANGO_SECRET_KEY is required in production.")
 
-_allowed_hosts = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1" if DEBUG else ".onrender.com")
-ALLOWED_HOSTS = [host.strip() for host in _allowed_hosts.split(",") if host.strip()]
+if not SECRET_KEY:
+    raise ValueError("Set DJANGO_SECRET_KEY in production.")
+
+if not DEBUG and SECRET_KEY == "local-development-only-secret-key":
+    raise ValueError("A secure DJANGO_SECRET_KEY is required.")
+
+# Allowed hosts
+_allowed_hosts = os.getenv(
+    "ALLOWED_HOSTS",
+    "localhost,127.0.0.1" if DEBUG else ".onrender.com"
+)
+
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in _allowed_hosts.split(",")
+    if host.strip()
+]
+
 _render_hostname = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+
 if _render_hostname and _render_hostname not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(_render_hostname)
 
@@ -75,10 +92,14 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# Database: SQLite locally; PostgreSQL is required in production.
+# Database
 _database_url = os.getenv("DATABASE_URL")
+
 if not DEBUG and not _database_url:
-    raise ValueError("DATABASE_URL must point to a persistent production database (Render PostgreSQL).")
+    raise ValueError(
+        "DATABASE_URL must point to a persistent production database."
+    )
+
 DATABASES = {
     "default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
@@ -123,21 +144,30 @@ STORAGES = {
 }
 
 # CORS configuration
-_default_cors = (
-    "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173"
-    if DEBUG
-    else "https://studydesk-web-py4b.onrender.com"
-)
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+] if DEBUG else [
+    "https://studydesk-web-py4b.onrender.com",
+]
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip().rstrip("/")
-    for origin in os.getenv("CORS_ALLOWED_ORIGINS", _default_cors).split(",")
+    for origin in os.getenv(
+        "CORS_ALLOWED_ORIGINS",
+        ",".join(DEFAULT_CORS_ORIGINS)
+    ).split(",")
     if origin.strip()
 ]
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip().rstrip("/")
-    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", os.getenv("CORS_ALLOWED_ORIGINS", "")).split(",")
+    for origin in os.getenv(
+        "CSRF_TRUSTED_ORIGINS",
+        "https://studydesk-web-py4b.onrender.com" if not DEBUG else ""
+    ).split(",")
     if origin.strip()
 ]
 
@@ -160,7 +190,6 @@ SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
 }
-
 
 # Production security
 if not DEBUG:
